@@ -1,0 +1,15 @@
+{
+  "name": "@easyfast-invoice/web",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "name": "web",
+    "sourceRoot": "apps/web/src"
+  },
+  "dependencies": {
+    "@easyfast-invoice/shared-types": "workspace:*",
+    "next": "~16.4.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
