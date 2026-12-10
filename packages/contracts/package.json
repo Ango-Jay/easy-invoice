@@ -1,0 +1,39 @@
+{
+  "name": "@easyfast-invoice/contracts",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "name": "contracts",
+    "targets": {
+      "gen-abi": {
+        "command": "node scripts/gen-abi.cjs && prettier --write ../invoice-core/src/lib/abi/invoice-manager.abi.ts",
+        "options": { "cwd": "{projectRoot}" }
+      },
+      "forge-deps": {
+        "command": "test -d lib/forge-std || forge install foundry-rs/forge-std --no-git",
+        "options": { "cwd": "{projectRoot}" }
+      },
+      "forge-build": {
+        "dependsOn": ["forge-deps"],
+        "command": "forge build",
+        "options": { "cwd": "{projectRoot}" }
+      },
+      "forge-test": {
+        "dependsOn": ["forge-deps"],
+        "command": "forge test -vv",
+        "options": { "cwd": "{projectRoot}" }
+      },
+      "deploy": {
+        "dependsOn": ["forge-deps"],
+        "command": "forge script script/Deploy.s.sol:Deploy --rpc-url $RPC_URL --private-key $DEPLOYER_PRIVATE_KEY --broadcast",
+        "options": { "cwd": "{projectRoot}" }
+      }
+    }
+  },
+  "devDependencies": {
+    "solc": "0.8.30"
+  },
+  "dependencies": {
+    "@easyfast-invoice/invoice-core": "workspace:*"
+  }
+}
