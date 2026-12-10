@@ -11,6 +11,9 @@
     },
     {
       "path": "./packages/shared-types"
+    },
+    {
+      "path": "./packages/invoice-core"
     }
   ],
   "compilerOptions": {}
