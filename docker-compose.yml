@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: easyfast-invoice-postgres
+    environment:
+      POSTGRES_USER: easyfast
+      POSTGRES_PASSWORD: easyfast
+      POSTGRES_DB: easyfast_invoice
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U easyfast -d easyfast_invoice']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
