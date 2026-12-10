@@ -82,19 +82,56 @@
             "NODE_OPTIONS": "--experimental-vm-modules"
           }
         }
+      },
+      "migration-generate": {
+        "command": "TS_NODE_TRANSPILE_ONLY=true TS_NODE_PROJECT=tsconfig.typeorm.json typeorm-ts-node-commonjs migration:generate src/database/migrations/{args.name} -d src/database/data-source.ts",
+        "options": {
+          "cwd": "{projectRoot}"
+        }
+      },
+      "migration-run": {
+        "command": "TS_NODE_TRANSPILE_ONLY=true TS_NODE_PROJECT=tsconfig.typeorm.json typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
+        "options": {
+          "cwd": "{projectRoot}"
+        }
+      },
+      "migration-revert": {
+        "command": "TS_NODE_TRANSPILE_ONLY=true TS_NODE_PROJECT=tsconfig.typeorm.json typeorm-ts-node-commonjs migration:revert -d src/database/data-source.ts",
+        "options": {
+          "cwd": "{projectRoot}"
+        }
       }
     }
   },
   "dependencies": {
+    "@easyfast-invoice/invoice-core": "workspace:^",
     "@easyfast-invoice/shared-types": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32",
     "@nestjs/common": "^12.0.0",
+    "@nestjs/config": "^12",
     "@nestjs/core": "^12.0.0",
+    "@nestjs/jwt": "^12",
     "@nestjs/platform-express": "^12.0.0",
+    "@nestjs/typeorm": "^12",
+    "class-transformer": "^0.5",
+    "class-validator": "^0.15",
+    "cookie-parser": "^1.4",
+    "dotenv": "^17",
+    "express": "^5",
+    "joi": "^18",
+    "pg": "^8.23",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.0",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "typeorm": "^1.1.4",
+    "viem": "^2.58.10",
+    "zod": "^4"
   },
   "devDependencies": {
-    "@nestjs/testing": "^12.0.0"
+    "@nestjs/testing": "^12.0.0",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2"
   }
 }
