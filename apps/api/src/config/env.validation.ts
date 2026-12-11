@@ -42,7 +42,14 @@ export const envValidationSchema = Joi.object({
     .default('0x456569838f1d43009A91ebA4263147Afd7233483'),
   TOKEN_SYMBOL: Joi.string().default('tUSD8'),
   TOKEN_DECIMALS: Joi.number().integer().min(0).max(18).default(6),
-  LOG_SCAN_BLOCK_RANGE: Joi.number().integer().min(100).default(5000),
+  // Aevum's RPC answers eth_getLogs for at most 1,000 blocks per call.
+  LOG_SCAN_BLOCK_RANGE: Joi.number().integer().min(100).default(1000),
+  // legacy sends type-0 transactions at a fixed LEGACY_GAS_PRICE_GWEI, so eth_gasPrice is never called.
+  TX_TYPE: Joi.string().valid('eip1559', 'legacy').default('eip1559'),
+  LEGACY_GAS_PRICE_GWEI: Joi.string()
+    .pattern(/^\d+(\.\d{1,9})?$/)
+    .default('2')
+    .messages({ 'string.pattern.base': 'LEGACY_GAS_PRICE_GWEI must be a decimal number of gwei' }),
 
   SIGNER_DRIVER: Joi.string().valid('local-key').default('local-key'),
   ISSUER_PRIVATE_KEY: Joi.when('SIGNER_DRIVER', {

@@ -32,7 +32,9 @@ export default function configuration() {
       tokenAddress: process.env.TOKEN_ADDRESS ?? '0x456569838f1d43009A91ebA4263147Afd7233483',
       tokenSymbol: process.env.TOKEN_SYMBOL ?? 'tUSD8',
       tokenDecimals,
-      logScanBlockRange: parseInt(process.env.LOG_SCAN_BLOCK_RANGE ?? '5000', 10),
+      logScanBlockRange: parseInt(process.env.LOG_SCAN_BLOCK_RANGE ?? '1000', 10),
+      txType: (process.env.TX_TYPE ?? 'eip1559') as 'eip1559' | 'legacy',
+      legacyGasPriceGwei: process.env.LEGACY_GAS_PRICE_GWEI ?? '2',
     },
     signer: {
       driver: (process.env.SIGNER_DRIVER ?? 'local-key') as 'local-key',

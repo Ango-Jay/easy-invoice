@@ -12,6 +12,7 @@ import {
   createWalletClient,
   http,
   parseEventLogs,
+  parseGwei,
   zeroAddress,
   type Account,
   type Address,
@@ -41,6 +42,8 @@ export class EvmInvoiceLedgerProvider implements InvoiceLedger {
   private readonly scanRange: bigint;
   private readonly wallet: WalletClient;
   private readonly account: Account;
+  /** Empty for EIP-1559 (viem estimates fees). For legacy, a fixed gas price so eth_gasPrice is never called. */
+  private readonly feeOverrides: { type?: 'legacy'; gasPrice?: bigint };
   /** Serialises writes so concurrent requests never race on the account nonce. */
   private writeQueue: Promise<unknown> = Promise.resolve();
 
@@ -54,6 +57,13 @@ export class EvmInvoiceLedgerProvider implements InvoiceLedger {
     this.token = configService.getOrThrow<Address>('chain.tokenAddress');
     this.scanRange = BigInt(configService.getOrThrow<number>('chain.logScanBlockRange'));
     this.account = signer.getAccount();
+    this.feeOverrides =
+      configService.getOrThrow<string>('chain.txType') === 'legacy'
+        ? {
+            type: 'legacy',
+            gasPrice: parseGwei(configService.getOrThrow<string>('chain.legacyGasPriceGwei')),
+          }
+        : {};
     this.wallet = createWalletClient({
       account: this.account,
       chain,
@@ -190,6 +200,7 @@ export class EvmInvoiceLedgerProvider implements InvoiceLedger {
       args: [this.contract, needed],
       account: this.account,
       chain: this.wallet.chain,
+      ...this.feeOverrides,
     });
     await this.publicClient.waitForTransactionReceipt({ hash });
   }
@@ -206,7 +217,10 @@ export class EvmInvoiceLedgerProvider implements InvoiceLedger {
         functionName,
         args: args as never,
       });
-      const hash: Hex = await this.wallet.writeContract(request as never);
+      const hash: Hex = await this.wallet.writeContract({
+        ...request,
+        ...this.feeOverrides,
+      } as never);
       const receipt = await this.publicClient.waitForTransactionReceipt({ hash });
       if (receipt.status !== 'success') {
         throw new ChainError(`Transaction ${hash} reverted`);
