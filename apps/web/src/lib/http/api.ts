@@ -45,7 +45,7 @@ async function errorMessageFromResponse(response: Response): Promise<string> {
   return response.statusText || `Request failed (${response.status})`;
 }
 
-async function request<T>(method: HttpMethod, path: string, options: ApiRequestOptions = {}): Promise<T> {
+async function send(method: HttpMethod, path: string, options: ApiRequestOptions = {}): Promise<Response> {
   const { body: rawBody, headers: initHeaders, ...rest } = options;
   const { body, json } = prepareBody(rawBody);
   const headers = new Headers(initHeaders);
@@ -62,6 +62,11 @@ async function request<T>(method: HttpMethod, path: string, options: ApiRequestO
   if (!response.ok) {
     throw new ApiError(await errorMessageFromResponse(response), response.status);
   }
+  return response;
+}
+
+async function request<T>(method: HttpMethod, path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const response = await send(method, path, options);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
@@ -75,6 +80,13 @@ export const api = {
   },
   delete<T = void>(path: string, options?: ApiRequestOptions) {
     return request<T>('DELETE', path, options);
+  },
+  patch<T>(path: string, body?: ApiRequestOptions['body'], options?: ApiRequestOptions) {
+    return request<T>('PATCH', path, { ...options, body });
+  },
+  /** POST that returns the response body as text (e.g. rendered HTML). */
+  async postForText(path: string, body?: ApiRequestOptions['body'], options?: ApiRequestOptions): Promise<string> {
+    return (await send('POST', path, { ...options, body })).text();
   },
 };
 
