@@ -73,7 +73,26 @@ The issuing wallet cannot pay its own invoices: the contract rejects it.
 
 ### Aevum testnet
 
-Set `CHAIN_ID=44005`, `CHAIN_NAME`, `RPC_URL` and `TOKEN_ADDRESS` (tUSD8) as the comments in `apps/api/.env.example` describe. Deploy with `TOKEN_ADDRESS` set so no mock token is created, and fund the issuer with gas.
+QDay Aevum Testnet: chain ID 44005, RPC `https://rpc-test.qday.info`, explorer `https://explorer-test.qday.info`, gas token tQDAY, payment token tUSD8 (`0x456569838f1d43009A91ebA4263147Afd7233483`, 6 decimals). The comments in `apps/api/.env.example` list the values to set.
+
+Things that differ from a local anvil chain:
+
+- **Shanghai EVM.** Aevum rejects `MCOPY` and `TSTORE`/`TLOAD`, so the contracts are compiled with `evm_version = "shanghai"` (`foundry.toml`) and the local e2e runs anvil with `--hardfork shanghai` to match.
+- **Logs.** `eth_getLogs` covers at most 1,000 blocks per call: keep `LOG_SCAN_BLOCK_RANGE` at 1000 or lower.
+- **Gas price.** `eth_gasPrice` can hang on the public RPC. The API uses EIP-1559 fees by default, which avoids it. Set `TX_TYPE=legacy` to send type-0 transactions at a fixed `LEGACY_GAS_PRICE_GWEI` instead.
+
+Fund the issuer from the faucet: join the [QDay Discord](https://discord.gg/bYPhjmrSfK), react ✅ in `#verify`, then run `/faucet <issuer address>` (1 tQDAY + 5 tUSD8, once per account). Payers need tQDAY for gas and tUSD8 to pay with, so fund a second wallet the same way.
+
+Deploy with `TOKEN_ADDRESS` set, so no mock token is created. Loading the env file keeps the key out of your shell history:
+
+```sh
+cd packages/contracts
+set -a; source ../../apps/api/.env.aevum; set +a      # or wherever your Aevum API env lives
+forge script script/Deploy.s.sol:Deploy --rpc-url "$RPC_URL" \
+  --private-key "$ISSUER_PRIVATE_KEY" --broadcast --legacy --with-gas-price 2gwei
+```
+
+Put the logged `InvoiceManager` address in `INVOICE_CONTRACT`, and add `https://rpc-test.qday.info` to `CSP_CONNECT_SRC` in `apps/web/.env`.
 
 `PUBLIC_RPC_URL` is the RPC the browser uses on the pay page. It must not be a keyed RPC URL. Add its origin to `CSP_CONNECT_SRC` in the web env.
 
