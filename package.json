@@ -10,7 +10,8 @@
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",
     "typecheck": "nx run-many -t typecheck",
-    "graph": "nx graph"
+    "graph": "nx graph",
+    "e2e:local": "bash scripts/e2e-local.sh"
   },
   "private": true,
   "devDependencies": {
