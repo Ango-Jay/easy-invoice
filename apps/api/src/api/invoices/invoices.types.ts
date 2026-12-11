@@ -1,4 +1,5 @@
 import type { InvoiceDocument } from '@easyfast-invoice/invoice-core';
+import type { InvoiceTemplateId } from '@easyfast-invoice/shared-types';
 
 export type AnchorStatus = 'pending' | 'anchored' | 'failed';
 
@@ -20,6 +21,8 @@ export interface InvoiceRecord {
   createTxHash: string | null;
   /** Unguessable token used in the public pay link. */
   publicToken: string;
+  /** Layout for the rendered document; outside the hashed document so it can change. */
+  templateId: InvoiceTemplateId;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -42,4 +45,5 @@ export interface CreateInvoiceInput {
   lateFeePercent: number;
   payerAddress?: string;
   notes?: string;
+  templateId?: InvoiceTemplateId;
 }

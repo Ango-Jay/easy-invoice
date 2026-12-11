@@ -33,6 +33,7 @@ export function toDetail(record: InvoiceRecord, chain: LedgerInvoice, payLink: s
     documentHash: record.documentHash,
     createTxHash: record.createTxHash ?? '',
     document: record.document,
+    templateId: record.templateId,
   };
 }
 

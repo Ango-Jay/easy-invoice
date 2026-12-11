@@ -1,4 +1,5 @@
 import type { InvoiceDocument } from '@easyfast-invoice/invoice-core';
+import type { InvoiceTemplateId } from '@easyfast-invoice/shared-types';
 import {
   Column,
   CreateDateColumn,
@@ -59,6 +60,9 @@ export class InvoiceEntity implements InvoiceRecord {
   @Index('uq_invoices_public_token', { unique: true })
   @Column({ type: 'varchar', length: 64 })
   publicToken!: string;
+
+  @Column({ type: 'varchar', length: 32, default: 'minimal' })
+  templateId!: InvoiceTemplateId;
 
   @Column({ type: 'varchar', length: 120 })
   createdBy!: string;

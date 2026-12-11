@@ -1,3 +1,4 @@
+import type { InvoiceTemplateId } from '@easyfast-invoice/shared-types';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository } from 'typeorm';
@@ -29,6 +30,13 @@ export class TypeOrmInvoiceRepository implements InvoiceRepository {
 
   async markFailed(id: string): Promise<void> {
     await this.invoices.update({ id }, { anchorStatus: 'failed' });
+  }
+
+  async updateTemplate(id: string, templateId: InvoiceTemplateId): Promise<InvoiceRecord> {
+    await this.invoices.update({ id }, { templateId });
+    const updated = await this.findById(id);
+    if (!updated) throw new NotFoundError('invoice');
+    return updated;
   }
 
   findById(id: string): Promise<InvoiceRecord | null> {

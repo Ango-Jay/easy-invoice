@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { InvoiceTemplateId } from '@easyfast-invoice/shared-types';
 import { Injectable } from '@nestjs/common';
 import { ConflictError, NotFoundError } from '../../../common/errors/domain-errors';
 import type { InvoiceRepository } from '../contracts/invoice.repository';
@@ -34,6 +35,13 @@ export class InMemoryInvoiceRepository implements InvoiceRepository {
     const row = this.rows.get(id);
     if (!row) throw new NotFoundError('invoice');
     Object.assign(row, anchor, { anchorStatus: 'anchored', updatedAt: new Date() });
+    return { ...row };
+  }
+
+  async updateTemplate(id: string, templateId: InvoiceTemplateId) {
+    const row = this.rows.get(id);
+    if (!row) throw new NotFoundError('invoice');
+    Object.assign(row, { templateId, updatedAt: new Date() });
     return { ...row };
   }
 

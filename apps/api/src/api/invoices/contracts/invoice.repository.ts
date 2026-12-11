@@ -1,3 +1,4 @@
+import type { InvoiceTemplateId } from '@easyfast-invoice/shared-types';
 import type { InvoiceCursor, InvoiceRecord, NewInvoiceRecord } from '../invoices.types';
 
 export const INVOICE_REPOSITORY = Symbol('INVOICE_REPOSITORY');
@@ -9,6 +10,7 @@ export interface InvoiceRepository {
     anchor: { chainInvoiceId: string; createdBlock: string; createTxHash: string },
   ): Promise<InvoiceRecord>;
   markFailed(id: string): Promise<void>;
+  updateTemplate(id: string, templateId: InvoiceTemplateId): Promise<InvoiceRecord>;
   findById(id: string): Promise<InvoiceRecord | null>;
   findByInvoiceNumber(invoiceNumber: string): Promise<InvoiceRecord | null>;
   findByPublicToken(token: string): Promise<InvoiceRecord | null>;
