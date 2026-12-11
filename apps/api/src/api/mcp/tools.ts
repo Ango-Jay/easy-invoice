@@ -54,6 +54,7 @@ export function createToolHandlers(services: McpServices, ctx: McpContext) {
     items: inv.document.items,
     notes: inv.document.notes,
     documentHash: inv.documentHash,
+    template: inv.templateId,
   });
 
   const presentReconciliation = (r: ReconciliationReport) => ({

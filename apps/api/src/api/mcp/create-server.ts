@@ -1,4 +1,4 @@
-import { INVOICE_STATUSES } from '@easyfast-invoice/shared-types';
+import { INVOICE_STATUSES, INVOICE_TEMPLATE_IDS, INVOICE_TEMPLATES, type InvoiceTemplateId } from '@easyfast-invoice/shared-types';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { createToolHandlers, type McpContext, type McpServices } from './tools';
@@ -42,6 +42,10 @@ export function createInvoiceMcpServer(services: McpServices, ctx: McpContext): 
         lateFeePercent: z.number().min(0).max(20).default(0).describe('One-time fee once overdue, % of principal (max 20)'),
         payerAddress: z.string().optional().describe('Only this wallet may pay. Omit to allow any wallet.'),
         notes: z.string().max(2000).optional(),
+        templateId: z
+          .enum(INVOICE_TEMPLATE_IDS as [InvoiceTemplateId, ...InvoiceTemplateId[]])
+          .optional()
+          .describe(`Document layout: ${INVOICE_TEMPLATES.map((t) => `${t.id} (${t.description})`).join('; ')}. Defaults to minimal.`),
       },
     },
     async (args) => tools.createInvoice(args),
