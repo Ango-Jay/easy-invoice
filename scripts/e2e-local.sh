@@ -51,7 +51,7 @@ say "Resetting database $DB_NAME"
 docker compose exec -T postgres psql -q -U easyfast -d postgres -c "DROP DATABASE IF EXISTS $DB_NAME WITH (FORCE)" -c "CREATE DATABASE $DB_NAME" >/dev/null
 
 say "Starting anvil and deploying contracts"
-anvil --port 8545 >"$LOGS/anvil.log" 2>&1 &
+anvil --port 8545 --hardfork shanghai >"$LOGS/anvil.log" 2>&1 &
 PIDS+=($!)
 for _ in $(seq 1 20); do cast chain-id --rpc-url "$RPC_URL" >/dev/null 2>&1 && break; sleep 0.5; done
 DEPLOY_OUT="$(cd packages/contracts && MINT_TO="$PAYER_ADDR" forge script script/Deploy.s.sol:Deploy \

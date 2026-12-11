@@ -7,6 +7,8 @@ libs = ["lib"]
 solc_version = "0.8.30"
 optimizer = true
 optimizer_runs = 200
+# Aevum Testnet runs a Shanghai EVM: no MCOPY or transient storage (TSTORE/TLOAD).
+evm_version = "shanghai"
 remappings = ["forge-std/=lib/forge-std/src/"]
 
 [fuzz]

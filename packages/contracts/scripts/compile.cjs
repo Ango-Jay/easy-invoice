@@ -23,6 +23,7 @@ function compile() {
     sources: { ...collectSources('src', 'src'), ...collectSources('test/mocks', 'test/mocks') },
     settings: {
       optimizer: { enabled: true, runs: 200 },
+      evmVersion: 'shanghai', // matches foundry.toml; Aevum has no MCOPY or TSTORE
       outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object'] } },
     },
   };
