@@ -7,6 +7,7 @@ import { ISSUER_ADDRESS, OPERATOR, STRANGER, testConfigService } from '../../tes
 import { AuthService } from './auth.service';
 import type { NonceResponse } from '@easyfast-invoice/shared-types';
 import { InMemoryNonceStore } from './providers/in-memory-nonce.store';
+import { InMemorySessionStore } from './providers/in-memory-session.store';
 import { ViemSiweVerifierProvider } from './providers/viem-siwe-verifier.provider';
 
 function setup() {
@@ -18,6 +19,7 @@ function setup() {
     config,
     jwt,
     new InMemoryNonceStore(),
+    new InMemorySessionStore(),
     new ViemSiweVerifierProvider(publicClient),
     new InMemoryInvoiceLedgerProvider(ISSUER_ADDRESS),
   );
@@ -108,5 +110,26 @@ describe('AuthService (wallet sign-in)', () => {
     const { jwt } = setup();
     const token = await jwt.signAsync({ sub: STRANGER.address, typ: 'access' });
     await expect(setup().service.authenticate(token)).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('logout revokes the session server-side, so a copied token stops working', async () => {
+    const { service } = setup();
+    const nonce = await service.issueNonce();
+    const msg = message(nonce, OPERATOR.address);
+    const { token } = await service.verify({ message: msg, signature: await OPERATOR.signMessage({ message: msg }) });
+    await expect(service.authenticate(token)).resolves.toBeDefined();
+
+    await service.logout(token);
+    await expect(service.authenticate(token)).rejects.toThrow(UnauthorizedException);
+    await expect(service.logout(token)).resolves.toBeUndefined(); // idempotent
+    await expect(service.logout('garbage')).resolves.toBeUndefined();
+  });
+
+  it('rejects a validly signed token with no live session behind it', async () => {
+    const { service, jwt } = setup();
+    const noSession = await jwt.signAsync({ sub: OPERATOR.address, typ: 'access' });
+    const unknownSession = await jwt.signAsync({ sub: OPERATOR.address, typ: 'access', sid: '00000000-0000-4000-8000-000000000000' });
+    await expect(service.authenticate(noSession)).rejects.toThrow(UnauthorizedException);
+    await expect(service.authenticate(unknownSession)).rejects.toThrow(UnauthorizedException);
   });
 });

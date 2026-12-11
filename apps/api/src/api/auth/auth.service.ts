@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { AuthSession, NonceResponse } from '@easyfast-invoice/shared-types';
 import { Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -7,6 +8,7 @@ import { INVOICE_LEDGER, type InvoiceLedger } from '../../common/blockchain/cont
 import { NONCE_TTL_MS, SIWE_STATEMENT } from './auth.constants';
 import type { AccessTokenPayload, AuthenticatedOperator } from './auth.types';
 import { AUTH_NONCE_STORE, type NonceStore } from './contracts/nonce.store';
+import { SESSION_STORE, type SessionStore } from './contracts/session.store';
 import { SIGNATURE_VERIFIER, type SignatureVerifier } from './contracts/signature-verifier';
 import type { VerifySignatureDto } from './dto/verify-signature.dto';
 
@@ -22,6 +24,7 @@ export class AuthService {
     configService: ConfigService,
     private readonly jwtService: JwtService,
     @Inject(AUTH_NONCE_STORE) private readonly nonces: NonceStore,
+    @Inject(SESSION_STORE) private readonly sessions: SessionStore,
     @Inject(SIGNATURE_VERIFIER) private readonly verifier: SignatureVerifier,
     @Inject(INVOICE_LEDGER) private readonly ledger: InvoiceLedger,
   ) {
@@ -75,22 +78,44 @@ export class AuthService {
       throw new UnauthorizedException('This wallet is not allowed to manage invoices.');
     }
 
-    const payload: AccessTokenPayload = { sub: address, typ: 'access' };
+    const sid = randomUUID();
+    const expiresAt = new Date(Date.now() + this.ttlSeconds * 1000);
+    await this.sessions.create({ id: sid, address, expiresAt });
+    const payload: AccessTokenPayload = { sub: address, typ: 'access', sid };
     const token = await this.jwtService.signAsync(payload, { expiresIn: this.ttlSeconds });
-    return { token, session: this.session({ address }, new Date(Date.now() + this.ttlSeconds * 1000)) };
+    this.logger.log(`Operator ${address} signed in`);
+    return { token, session: this.session({ address }, expiresAt) };
   }
 
-  /** Validates an access token. Removing an address from OPERATOR_ADDRESSES revokes it immediately. */
+  /**
+   * Validates an access token. It stops working the moment its session is revoked (logout)
+   * or its address is removed from OPERATOR_ADDRESSES.
+   */
   async authenticate(token: string | undefined): Promise<{ operator: AuthenticatedOperator; expiresAt: Date }> {
-    if (!token) throw new UnauthorizedException();
-    let payload: AccessTokenPayload & { exp: number };
-    try {
-      payload = await this.jwtService.verifyAsync(token);
-    } catch {
+    const payload = await this.decode(token);
+    if (!payload || payload.typ !== 'access' || !payload.sid || !this.isOperator(payload.sub)) {
       throw new UnauthorizedException();
     }
-    if (payload.typ !== 'access' || !this.isOperator(payload.sub)) throw new UnauthorizedException();
+    if (!(await this.sessions.isActive(payload.sid, new Date()))) throw new UnauthorizedException();
     return { operator: { address: payload.sub }, expiresAt: new Date(payload.exp * 1000) };
+  }
+
+  /** Revokes the token's session server-side, so a copied token cannot be reused. */
+  async logout(token: string | undefined): Promise<void> {
+    const payload = await this.decode(token);
+    if (payload?.sid) {
+      await this.sessions.revoke(payload.sid, new Date());
+      this.logger.log(`Operator ${payload.sub} signed out`);
+    }
+  }
+
+  private async decode(token: string | undefined): Promise<(AccessTokenPayload & { exp: number }) | null> {
+    if (!token) return null;
+    try {
+      return await this.jwtService.verifyAsync(token);
+    } catch {
+      return null;
+    }
   }
 
   session(operator: AuthenticatedOperator, expiresAt: Date): AuthSession {

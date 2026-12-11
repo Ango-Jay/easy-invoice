@@ -1,7 +1,7 @@
 import type { AuthSession, NonceResponse } from '@easyfast-invoice/shared-types';
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { CookieOptions, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import { ACCESS_COOKIE } from './auth.constants';
 import { AuthService } from './auth.service';
 import type { AuthenticatedRequest } from './auth.types';
@@ -48,7 +48,8 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  logout(@Res({ passthrough: true }) res: Response): void {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
+    await this.authService.logout((req.cookies as Record<string, string> | undefined)?.[ACCESS_COOKIE]);
     res.clearCookie(ACCESS_COOKIE, this.cookieOptions());
   }
 

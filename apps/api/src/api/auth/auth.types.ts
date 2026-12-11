@@ -8,6 +8,8 @@ export type AuthenticatedOperator = {
 export type AccessTokenPayload = {
   sub: string;
   typ: 'access';
+  /** Server-side session id; the token only works while that session is active. */
+  sid: string;
 };
 
 export type AuthenticatedRequest = Request & {
