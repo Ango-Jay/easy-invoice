@@ -1,3 +1,5 @@
+import type { InvoiceTemplateId } from './invoice-template.js';
+
 /** Mirrors the on-chain `InvoiceManager.Status` enum. */
 export const INVOICE_STATUSES = [
   'Issued',
@@ -63,6 +65,8 @@ export interface InvoiceDetail extends InvoiceSummary {
   documentHash: string;
   createTxHash: string;
   document: InvoiceDocumentDto;
+  /** Layout used for the rendered document. Not part of the hashed document. */
+  templateId: InvoiceTemplateId;
 }
 
 export interface CreateInvoiceRequest {
@@ -74,6 +78,8 @@ export interface CreateInvoiceRequest {
   lateFeePercent: number;
   payerAddress?: string;
   notes?: string;
+  /** Defaults to the minimal template. */
+  templateId?: InvoiceTemplateId;
 }
 
 export interface InvoiceListQuery {
