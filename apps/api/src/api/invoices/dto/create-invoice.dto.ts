@@ -1,9 +1,10 @@
-import type { CreateInvoiceRequest } from '@easyfast-invoice/shared-types';
+import { INVOICE_TEMPLATE_IDS, type CreateInvoiceRequest, type InvoiceTemplateId } from '@easyfast-invoice/shared-types';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
   IsEmail,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -71,4 +72,8 @@ export class CreateInvoiceDto implements CreateInvoiceRequest {
   @IsString()
   @MaxLength(2000)
   notes?: string;
+
+  @IsOptional()
+  @IsIn(INVOICE_TEMPLATE_IDS)
+  templateId?: InvoiceTemplateId;
 }

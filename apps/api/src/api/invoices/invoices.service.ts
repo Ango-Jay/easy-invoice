@@ -7,13 +7,16 @@ import {
   MAX_LATE_FEE_BPS,
   type InvoiceDocument,
 } from '@easyfast-invoice/invoice-core';
-import type {
-  InvoiceDetail,
-  InvoiceListQuery,
-  InvoiceSummary,
-  Paginated,
-  PublicInvoiceResponse,
-  ReconciliationReport,
+import {
+  DEFAULT_INVOICE_TEMPLATE,
+  isInvoiceTemplateId,
+  type InvoiceDetail,
+  type InvoiceListQuery,
+  type InvoiceSummary,
+  type InvoiceTemplateId,
+  type Paginated,
+  type PublicInvoiceResponse,
+  type ReconciliationReport,
 } from '@easyfast-invoice/shared-types';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -62,7 +65,7 @@ export class InvoicesService {
   }
 
   async create(input: CreateInvoiceInput, createdBy: string): Promise<InvoiceDetail> {
-    const { document, amount, lateFeeBps, payer, dueDate } = this.buildInvoice(input);
+    const { document, amount, lateFeeBps, payer, dueDate, templateId } = this.buildInvoice(input);
     const documentHash = hashInvoiceDocument(document);
 
     // Record first, then anchor: a crash between the two leaves a visible 'pending'
@@ -78,6 +81,7 @@ export class InvoicesService {
       dueDate,
       lateFeeBps,
       publicToken: randomBytes(24).toString('base64url'),
+      templateId,
       createdBy,
     });
 
@@ -187,21 +191,57 @@ export class InvoicesService {
     return this.detail(record);
   }
 
-  async renderDocument(ref: string): Promise<RenderedInvoice> {
+  /** Renders with the invoice's saved template unless `templateId` overrides it (for previews). */
+  async renderDocument(ref: string, templateId?: InvoiceTemplateId): Promise<RenderedInvoice> {
     const record = await this.resolve(ref);
     const onChain = await this.requireOnChain(record);
-    return this.renderer.render(record.document, {
-      chainInvoiceId: chainIdOf(record),
-      status: onChain.status,
-      owedNow: onChain.owedNow,
-      paid: onChain.amountPaid,
-      remaining: onChain.remaining,
-      dueDate: onChain.dueDate,
-      payLink: this.payLink(record),
-      documentHash: record.documentHash,
-      tokenSymbol: this.tokenSymbol,
-      tokenDecimals: this.tokenDecimals,
-    });
+    return this.renderer.render(
+      record.document,
+      {
+        chainInvoiceId: chainIdOf(record),
+        status: onChain.status,
+        owedNow: onChain.owedNow,
+        paid: onChain.amountPaid,
+        remaining: onChain.remaining,
+        dueDate: onChain.dueDate,
+        payLink: this.payLink(record),
+        documentHash: record.documentHash,
+        tokenSymbol: this.tokenSymbol,
+        tokenDecimals: this.tokenDecimals,
+      },
+      templateId ?? record.templateId,
+    );
+  }
+
+  /** Render an invoice that has not been issued yet, so the issuer can compare templates. Nothing is saved. */
+  async previewDocument(input: CreateInvoiceInput): Promise<RenderedInvoice> {
+    const { document, amount, dueDate, templateId } = this.buildInvoice(input);
+    return this.renderer.render(
+      document,
+      {
+        chainInvoiceId: null,
+        status: 'Draft',
+        owedNow: amount,
+        paid: 0n,
+        remaining: amount,
+        dueDate,
+        payLink: null,
+        documentHash: hashInvoiceDocument(document),
+        tokenSymbol: this.tokenSymbol,
+        tokenDecimals: this.tokenDecimals,
+        preview: true,
+      },
+      templateId,
+    );
+  }
+
+  /** Switch the template. Safe after issuing: the template is not part of the hashed document. */
+  async setTemplate(ref: string, templateId: InvoiceTemplateId, actor: string): Promise<InvoiceDetail> {
+    if (!isInvoiceTemplateId(templateId)) throw new ValidationError(`Unknown template "${String(templateId)}"`);
+    const record = await this.resolve(ref);
+    const updated = await this.invoices.updateTemplate(record.id, templateId);
+    this.logger.log(`Invoice ${record.invoiceNumber} template set to ${templateId} by ${actor}`);
+    return this.detail(updated);
   }
 
   /** Data for the public pay page. Only reachable with the unguessable token. */
@@ -306,6 +346,11 @@ export class InvoicesService {
       }
     }
 
+    if (input.templateId !== undefined && !isInvoiceTemplateId(input.templateId)) {
+      throw new ValidationError(`Unknown template "${String(input.templateId)}"`);
+    }
+    const templateId = input.templateId ?? DEFAULT_INVOICE_TEMPLATE;
+
     const issuedAt = new Date();
     const dueDate = new Date(issuedAt.getTime() + input.dueInDays * 86_400_000);
     const document: InvoiceDocument = {
@@ -320,6 +365,6 @@ export class InvoicesService {
       issuedAt: issuedAt.toISOString(),
     };
 
-    return { document, amount, lateFeeBps, payer, dueDate };
+    return { document, amount, lateFeeBps, payer, dueDate, templateId };
   }
 }

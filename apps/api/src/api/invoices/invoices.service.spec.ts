@@ -4,7 +4,7 @@ import { InMemoryInvoiceLedgerProvider } from '../../common/blockchain/providers
 import { ChainError, NotFoundError, ValidationError } from '../../common/errors/domain-errors';
 import { InvoicesService } from './invoices.service';
 import type { CreateInvoiceInput } from './invoices.types';
-import { HtmlInvoiceRenderer } from './providers/html-invoice.renderer';
+import { TemplatedInvoiceRenderer } from './providers/templated-invoice.renderer';
 import { InMemoryInvoiceRepository } from './providers/in-memory-invoice.repository';
 
 const baseInput: CreateInvoiceInput = {
@@ -21,7 +21,7 @@ const baseInput: CreateInvoiceInput = {
 function setup() {
   const repo = new InMemoryInvoiceRepository();
   const ledger = new InMemoryInvoiceLedgerProvider(ISSUER_ADDRESS);
-  const service = new InvoicesService(testConfigService(), repo, ledger, new HtmlInvoiceRenderer());
+  const service = new InvoicesService(testConfigService(), repo, ledger, new TemplatedInvoiceRenderer());
   return { repo, ledger, service };
 }
 
@@ -135,10 +135,49 @@ describe('InvoicesService', () => {
       expect(cancelled.status).toBe('Cancelled');
 
       const html = String((await service.renderDocument(invoice.id)).body);
-      expect(html).toContain('Nothing due');
-      expect(html).not.toContain('Pay this invoice');
+      expect(html).toMatch(/nothing due/i);
+      expect(html).not.toContain('class="no-print"');
       expect(html).not.toContain('<script>');
       expect(html).toContain('&lt;script&gt;');
+    });
+  });
+
+  describe('templates', () => {
+    it('stores the chosen template and defaults to minimal', async () => {
+      const { service } = setup();
+      expect((await service.create(baseInput, 'x')).templateId).toBe('minimal');
+      expect((await service.create({ ...baseInput, templateId: 'noir' }, 'x')).templateId).toBe('noir');
+    });
+
+    it('rejects an unknown template', async () => {
+      const { service } = setup();
+      await expect(service.create({ ...baseInput, templateId: 'fancy' as never }, 'x')).rejects.toThrow(/Unknown template/);
+    });
+
+    it('switches template after issuing without touching the anchored hash', async () => {
+      const { service } = setup();
+      const invoice = await service.create(baseInput, 'x');
+      const updated = await service.setTemplate(invoice.id, 'pastel', 'x');
+      expect(updated.templateId).toBe('pastel');
+      expect(updated.documentHash).toBe(invoice.documentHash);
+      expect(String((await service.renderDocument(invoice.id)).body)).toContain('#fce7f3');
+    });
+
+    it('renders a one-off template override without saving it', async () => {
+      const { service } = setup();
+      const invoice = await service.create(baseInput, 'x');
+      const html = String((await service.renderDocument(invoice.id, 'noir')).body);
+      expect(html).toContain('#111111');
+      expect((await service.get(invoice.id)).templateId).toBe('minimal');
+    });
+
+    it('previews an unissued invoice without storing or anchoring it', async () => {
+      const { service } = setup();
+      const html = String((await service.previewDocument({ ...baseInput, templateId: 'banner' })).body);
+      expect(html).toContain('DRAFT');
+      expect(html).toContain('not been issued');
+      expect(html).not.toContain('class="no-print"');
+      expect((await service.list({})).items).toHaveLength(0);
     });
   });
 
