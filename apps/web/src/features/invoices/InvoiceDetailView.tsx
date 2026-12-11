@@ -20,6 +20,7 @@ import { ROUTES } from '../../lib/routes';
 import { useCancelInvoice, useInvoice } from './queries';
 import { ReconciliationPanel } from './ReconciliationPanel';
 import { StatusBadge } from './StatusBadge';
+import { TemplateSwitcher } from './TemplateSwitcher';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -124,6 +125,7 @@ export function InvoiceDetailView({ id }: { id: string }) {
             {doc.notes ? <p className="whitespace-pre-wrap rounded-xl bg-surface-muted p-3 text-sm text-text-muted">{doc.notes}</p> : null}
           </Card>
 
+          <TemplateSwitcher invoice={data} />
           <ReconciliationPanel invoiceId={data.id} chain={chain} />
         </div>
 

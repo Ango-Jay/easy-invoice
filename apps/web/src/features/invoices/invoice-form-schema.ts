@@ -1,4 +1,5 @@
 import { MAX_LATE_FEE_BPS, QUANTITY_DECIMALS, TOKEN_DECIMALS } from '@easyfast-invoice/invoice-core';
+import { DEFAULT_INVOICE_TEMPLATE, INVOICE_TEMPLATE_IDS, type InvoiceTemplateId } from '@easyfast-invoice/shared-types';
 import { isAddress } from 'viem';
 import * as yup from 'yup';
 
@@ -43,6 +44,11 @@ export const invoiceFormSchema = yup.object({
     .test('dp', 'Up to 2 decimals', (v) => v === undefined || Math.abs(v * 100 - Math.round(v * 100)) < 1e-9)
     .required(),
   notes: yup.string().trim().max(2000).default(''),
+  templateId: yup
+    .mixed<InvoiceTemplateId>()
+    .oneOf([...INVOICE_TEMPLATE_IDS])
+    .default(DEFAULT_INVOICE_TEMPLATE)
+    .required(),
   items: yup.array(lineItemSchema).min(1, 'Add at least one line item').max(MAX_LINE_ITEMS).required(),
 });
 
