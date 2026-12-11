@@ -14,7 +14,7 @@ import { InMemoryAgentKeyRepository } from '../agent-keys/providers/in-memory-ag
 import { INVOICE_RENDERER } from '../invoices/contracts/invoice-renderer';
 import { INVOICE_REPOSITORY } from '../invoices/contracts/invoice.repository';
 import { InvoicesService } from '../invoices/invoices.service';
-import { HtmlInvoiceRenderer } from '../invoices/providers/html-invoice.renderer';
+import { TemplatedInvoiceRenderer } from '../invoices/providers/templated-invoice.renderer';
 import { InMemoryInvoiceRepository } from '../invoices/providers/in-memory-invoice.repository';
 import { PAYMENT_REQUEST_REPOSITORY } from '../payments/contracts/payment-request.repository';
 import { SPEND_POLICY } from '../payments/contracts/spend-policy';
@@ -53,7 +53,7 @@ describe('MCP endpoint (POST /mcp)', () => {
         { provide: ConfigService, useValue: testConfigService() },
         { provide: INVOICE_LEDGER, useValue: ledger },
         { provide: INVOICE_REPOSITORY, useClass: InMemoryInvoiceRepository },
-        { provide: INVOICE_RENDERER, useClass: HtmlInvoiceRenderer },
+        { provide: INVOICE_RENDERER, useClass: TemplatedInvoiceRenderer },
         { provide: AGENT_KEY_REPOSITORY, useClass: InMemoryAgentKeyRepository },
         { provide: PAYMENT_REQUEST_REPOSITORY, useClass: InMemoryPaymentRequestRepository },
         { provide: SPEND_POLICY, useClass: CapsSpendPolicyProvider },

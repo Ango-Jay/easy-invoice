@@ -6,7 +6,7 @@ import { INVOICE_REPOSITORY } from './contracts/invoice.repository';
 import { InvoiceEntity } from './entities/invoice.entity';
 import { InvoicesController } from './invoices.controller';
 import { InvoicesService } from './invoices.service';
-import { HtmlInvoiceRenderer } from './providers/html-invoice.renderer';
+import { TemplatedInvoiceRenderer } from './providers/templated-invoice.renderer';
 import { TypeOrmInvoiceRepository } from './providers/typeorm-invoice.repository';
 
 @Module({
@@ -14,9 +14,9 @@ import { TypeOrmInvoiceRepository } from './providers/typeorm-invoice.repository
   controllers: [InvoicesController],
   providers: [
     TypeOrmInvoiceRepository,
-    HtmlInvoiceRenderer,
+    TemplatedInvoiceRenderer,
     { provide: INVOICE_REPOSITORY, useExisting: TypeOrmInvoiceRepository },
-    { provide: INVOICE_RENDERER, useExisting: HtmlInvoiceRenderer },
+    { provide: INVOICE_RENDERER, useExisting: TemplatedInvoiceRenderer },
     InvoicesService,
   ],
   exports: [InvoicesService],
