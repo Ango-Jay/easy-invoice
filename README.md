@@ -80,7 +80,7 @@ Set `CHAIN_ID=44005`, `CHAIN_NAME`, `RPC_URL` and `TOKEN_ADDRESS` (tUSD8) as the
 ## Security model
 
 - **Keys.** The issuer's private key exists only in the API's environment. The web app never handles keys: payers sign in their own wallet. `.env` files are gitignored.
-- **Dashboard sign-in.** Sign-In with Ethereum: a single-use nonce, the domain is checked, and the address must be in `OPERATOR_ADDRESSES`. The session is an httpOnly, SameSite=Strict cookie.
+- **Dashboard sign-in.** Sign-In with Ethereum: a single-use nonce, the domain is checked, and the address must be in `OPERATOR_ADDRESSES`. The session is an httpOnly, SameSite=Strict cookie backed by a server-side session, so logout revokes it immediately.
 - **Pay links.**
   - Each link uses a random 24-byte token, not the invoice id, so invoices can't be enumerated.
   - The pay page recomputes the document hash and compares it with the `metadataHash` stored on-chain. If they differ, it hides the line items and blocks payment.
@@ -109,11 +109,14 @@ Tools: `create_invoice`, `get_invoice`, `list_invoices`, `reconcile_invoice`, `c
 pnpm dev                                    # api + web
 pnpm nx run-many -t lint typecheck test build
 pnpm nx run contracts:forge-test            # Solidity tests (needs Foundry)
+pnpm e2e:local                              # full local run: anvil + contracts + API + web, 43 checks
 pnpm nx run contracts:gen-abi               # regenerate the TS ABI after changing the contract
 pnpm nx run api:migration-generate --name=AddThing   # then add it to src/database/migrations.ts
 pnpm nx run api:migration-run
 pnpm nx run api:migration-revert
 pnpm nx affected -t test
 ```
+
+`pnpm e2e:local` needs Docker Postgres and Foundry, and ports 8545, 3333 and 3000 free. It deploys fresh contracts to a new anvil chain, runs the API against its own `easyfast_invoice_e2e` database (your dev data and `.env` are not used), and goes through sign-in, issuing, partial and full payment, payer lock, late fee, reconciliation, templates, an agent payment request with human approval, key revocation and logout. Everything it starts is stopped at the end.
 
 The `contracts` jest test compiles the contract with solc and fails if the TypeScript ABI in `invoice-core` has drifted.
